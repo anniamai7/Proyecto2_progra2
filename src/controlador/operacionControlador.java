@@ -11,8 +11,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.CountDownLatch;
-import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
+import static javax.swing.SwingUtilities.invokeLater;
+import static javax.swing.SwingUtilities.isEventDispatchThread;
 import javax.swing.table.DefaultTableModel;
 import modelo.Cuenta;
 import modelo.SolicitudOperacion;
@@ -114,6 +115,7 @@ public class operacionControlador {
     }
 
     public void refrescarTablaSolicitudes(DefaultTableModel modeloTabla) {
+        Runnable actualizar = () -> {
         modeloTabla.setRowCount(0);
         for (SolicitudOperacion s : listaSolicitudes) {
             String strOrigen = (s.getCuentaOrigen() != null) ? s.getCuentaOrigen().getNumeroCuenta() : "—";
@@ -129,6 +131,12 @@ public class operacionControlador {
                 s.getResultado(),
                 s.getHilo()
             });
+        }
+        };
+        if (isEventDispatchThread()){
+            actualizar.run();
+        }else {
+            invokeLater(actualizar);
         }
     }
 }

@@ -121,7 +121,7 @@ import java.math.BigDecimal;
             } else {
                 cmbCuentOrigen.setEnabled(false);
                 cmbCuentaDestino.setEnabled(false);
-                cksimularerror.setEnabled(true);
+                cksimularerror.setEnabled(false);
             }
         }
 
