@@ -75,6 +75,12 @@ import java.math.BigDecimal;
                 javax.swing.JOptionPane.showMessageDialog(this, "Monto inválido (debe ser mayor a 0 y máximo 2 decimales).");
                 return null;
             }
+            BigDecimal montoMaximo =
+        new BigDecimal("9999999999999.99");
+            if (monto.compareTo(montoMaximo) > 0) {
+                JOptionPane.showMessageDialog(this,"El monto supera el límite permitido.");
+    return null;
+}
             return monto;
         }
 
@@ -115,12 +121,13 @@ import java.math.BigDecimal;
             } else {
                 cmbCuentOrigen.setEnabled(false);
                 cmbCuentaDestino.setEnabled(false);
-                cksimularerror.setEnabled(false);
+                cksimularerror.setEnabled(true);
             }
         }
 
-        public void actualizarVistas() {
-            // Aquí luego llamarás a los métodos de recarga de tu compañero
+        public void actualizarVistas() { 
+            cargarCuentas(null);
+            cargarHistorial();
         }
 
         private void inicializarModuloOperaciones() {
@@ -519,6 +526,11 @@ import java.math.BigDecimal;
         );
 
         txtbuscar.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        txtbuscar.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                txtbuscarKeyReleased(evt);
+            }
+        });
 
         jLabel12.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         jLabel12.setText("Buscar por identificaion o nombre");
@@ -897,11 +909,6 @@ import java.math.BigDecimal;
         btnBuscarH.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         btnBuscarH.setText("Buscar");
         btnBuscarH.addActionListener(this::btnBuscarHActionPerformed);
-        btnBuscarH.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                btnBuscarHKeyReleased(evt);
-            }
-        });
 
         javax.swing.GroupLayout jPanel11Layout = new javax.swing.GroupLayout(jPanel11);
         jPanel11.setLayout(jPanel11Layout);
@@ -1198,11 +1205,6 @@ import java.math.BigDecimal;
         cargarHistorial();
     }//GEN-LAST:event_btnBuscarHActionPerformed
 
-    private void btnBuscarHKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnBuscarHKeyReleased
-        // TODO add your handling code here:
-        cargarClientes();
-    }//GEN-LAST:event_btnBuscarHKeyReleased
-
     private void txtBuscarHActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtBuscarHActionPerformed
         // TODO add your handling code here:
         cargarHistorial();
@@ -1291,6 +1293,11 @@ try {
             ex.getMessage());
 }
     }//GEN-LAST:event_btnCerrarCuentaActionPerformed
+
+    private void txtbuscarKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_txtbuscarKeyReleased
+        // TODO add your handling code here:
+         cargarClientes();
+    }//GEN-LAST:event_txtbuscarKeyReleased
 
     /**
      * @param args the command line arguments
