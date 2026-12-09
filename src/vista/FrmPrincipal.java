@@ -20,267 +20,356 @@ import controlador.operacionControlador;
 import java.util.List;
 import modelo.Cuenta;
 import java.math.BigDecimal;
+
 /**
  *
  * @author UTN
  */
-public class FrmPrincipal extends javax.swing.JFrame {
-    
-    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmPrincipal.class.getName());
-    private final operacionControlador controlador = new controlador.operacionControlador();
-    private javax.swing.table.DefaultTableModel modeloSolicitudes;
-    
+    public class FrmPrincipal extends javax.swing.JFrame {
+
+        private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(FrmPrincipal.class.getName());
+        private final operacionControlador controlador = new controlador.operacionControlador();
+        private javax.swing.table.DefaultTableModel modeloSolicitudes;
+
 //----------------------------Parte de Dario inicio -------------------------//
-    private final ClienteControlador clienteControlador =
-        new ClienteControlador();
-    private final CuentaControlador cuentaControlador =
-        new CuentaControlador();
-    private final HistorialControlador historialControlador =
-        new HistorialControlador();
-    private DefaultTableModel modeloClientes;
-    private DefaultTableModel modeloCuentas;
-    private DefaultTableModel modeloHistorial;
+        private final ClienteControlador clienteControlador
+                = new ClienteControlador();
+        private final CuentaControlador cuentaControlador
+                = new CuentaControlador();
+        private final HistorialControlador historialControlador
+                = new HistorialControlador();
+        private DefaultTableModel modeloClientes;
+        private DefaultTableModel modeloCuentas;
+        private DefaultTableModel modeloHistorial;
 
-    private int idClienteSeleccionado = 0;
+        private int idClienteSeleccionado = 0;
 
-    private final NumberFormat moneda =
-        NumberFormat.getCurrencyInstance(
-                Locale.forLanguageTag("es-CR"));
+        private final NumberFormat moneda
+                = NumberFormat.getCurrencyInstance(
+                        Locale.forLanguageTag("es-CR"));
 //----------------------------Parte de Dario FIN------------------------------//
 
-    
-    /**
-     * Creates new form FrmPrincipal
-     */
-    public FrmPrincipal() {
-        initComponents();
-        setLocationRelativeTo(null);
-        inicializarModuloOperaciones();
         
-         inicializarModuloClientes();
-         inicializarModuloCuentas();
-         inicializarModuloHistorial();
-    }
-    
+        /**
+         * Creates new form FrmPrincipal
+         */
+        public FrmPrincipal() {
+            initComponents();
+            setLocationRelativeTo(null);
+            inicializarModuloOperaciones();
+
+            inicializarModuloClientes();
+            inicializarModuloCuentas();
+            inicializarModuloHistorial();
+        }
+
         private BigDecimal validarYLeerMonto() {
-        BigDecimal monto;
-        try {
-            monto = new java.math.BigDecimal(txtMonto.getText().trim());
-        } catch (NumberFormatException e) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Ingrese un monto numérico válido.");
-            return null;
+            BigDecimal monto;
+            try {
+                monto = new java.math.BigDecimal(txtMonto.getText().trim());
+            } catch (NumberFormatException e) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Ingrese un monto numérico válido.");
+                return null;
+            }
+            if (monto.compareTo(java.math.BigDecimal.ZERO) <= 0 || monto.scale() > 2) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Monto inválido (debe ser mayor a 0 y máximo 2 decimales).");
+                return null;
+            }
+            return monto;
         }
-        if (monto.compareTo(java.math.BigDecimal.ZERO) <= 0 || monto.scale() > 2) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Monto inválido (debe ser mayor a 0 y máximo 2 decimales).");
-            return null;
-        }
-        return monto;
-    }
 
-    private boolean validarCuentasSegunTipo(String tipo, modelo.Cuenta origen, modelo.Cuenta destino) {
-        if ("DEPOSITO".equals(tipo) && destino == null) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Seleccione una cuenta de destino.");
-            return false;
-        }
-        if ("RETIRO".equals(tipo) && origen == null) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Seleccione una cuenta de origen.");
-            return false;
-        }
-        if ("TRANSFERENCIA".equals(tipo)) {
-            if (origen == null || destino == null) {
-                javax.swing.JOptionPane.showMessageDialog(this, "Seleccione cuenta de origen y destino.");
+        private boolean validarCuentasSegunTipo(String tipo, modelo.Cuenta origen, modelo.Cuenta destino) {
+            if ("DEPOSITO".equals(tipo) && destino == null) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Seleccione una cuenta de destino.");
                 return false;
             }
-            if (origen.getIdCuenta() == destino.getIdCuenta()) {
-                javax.swing.JOptionPane.showMessageDialog(this, "Las cuentas de origen y destino deben ser diferentes.");
+            if ("RETIRO".equals(tipo) && origen == null) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Seleccione una cuenta de origen.");
                 return false;
             }
+            if ("TRANSFERENCIA".equals(tipo)) {
+                if (origen == null || destino == null) {
+                    javax.swing.JOptionPane.showMessageDialog(this, "Seleccione cuenta de origen y destino.");
+                    return false;
+                }
+                if (origen.getIdCuenta() == destino.getIdCuenta()) {
+                    javax.swing.JOptionPane.showMessageDialog(this, "Las cuentas de origen y destino deben ser diferentes.");
+                    return false;
+                }
+            }
+            return true;
         }
-        return true;
-    }
 
-    private void setControlesOperacionesHabilitados(boolean estado) {
-        btnEjecutarOp.setEnabled(estado);
-        btnAgregarSol.setEnabled(estado);
-        btnQuitarSol.setEnabled(estado);
-        btnIniciarProces.setEnabled(estado);
-        cmbOperacion.setEnabled(estado);
-        txtMonto.setEnabled(estado);
-        tabs.setEnabledAt(0, estado);
-        tabs.setEnabledAt(1, estado);
-        tabs.setEnabledAt(2, estado);
-        if (estado) {
+        private void setControlesOperacionesHabilitados(boolean estado) {
+            btnEjecutarOp.setEnabled(estado);
+            btnAgregarSol.setEnabled(estado);
+            btnQuitarSol.setEnabled(estado);
+            btnIniciarProces.setEnabled(estado);
+            cmbOperacion.setEnabled(estado);
+            txtMonto.setEnabled(estado);
+            tabs.setEnabledAt(0, estado);
+            tabs.setEnabledAt(1, estado);
+            tabs.setEnabledAt(2, estado);
+            if (estado) {
+                actualizarCamposSegunTipo();
+            } else {
+                cmbCuentOrigen.setEnabled(false);
+                cmbCuentaDestino.setEnabled(false);
+                cksimularerror.setEnabled(false);
+            }
+        }
+
+        public void actualizarVistas() {
+            // Aquí luego llamarás a los métodos de recarga de tu compañero
+        }
+
+        private void inicializarModuloOperaciones() {
+            modeloSolicitudes = new javax.swing.table.DefaultTableModel(
+                    new Object[]{"ID", "Tipo", "Origen", "Destino", "Monto", "Estado", "Resultado", "Hilo"}, 0
+            ) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+            tblSolicitudes.setModel(modeloSolicitudes);
+            cargarCuentasOperaciones();
             actualizarCamposSegunTipo();
-        } else {
-            cmbCuentOrigen.setEnabled(false);
-            cmbCuentaDestino.setEnabled(false);
-            cksimularerror.setEnabled(false);
         }
-    }
-    public void actualizarVistas() {
-        // Aquí luego llamarás a los métodos de recarga de tu compañero
-    }
-    
-    private void inicializarModuloOperaciones() {
-        modeloSolicitudes = new javax.swing.table.DefaultTableModel(
-            new Object[]{"ID", "Tipo", "Origen", "Destino", "Monto", "Estado", "Resultado", "Hilo"}, 0
-        ) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-        tblSolicitudes.setModel(modeloSolicitudes);
-        cargarCuentasOperaciones();
-        actualizarCamposSegunTipo();
-    }
 
-    public void cargarCuentasOperaciones() {
-        try {
-            List<Cuenta> cuentas = controlador.obtenerCuentasActivas();
-            cmbCuentOrigen.removeAllItems();
-            cmbCuentaDestino.removeAllItems();
-            for (modelo.Cuenta c : cuentas) {
-                cmbCuentOrigen.addItem(c);
-                cmbCuentaDestino.addItem(c);
+        public void cargarCuentasOperaciones() {
+            try {
+                List<Cuenta> cuentas = controlador.obtenerCuentasActivas();
+                cmbCuentOrigen.removeAllItems();
+                cmbCuentaDestino.removeAllItems();
+                for (modelo.Cuenta c : cuentas) {
+                    cmbCuentOrigen.addItem(c);
+                    cmbCuentaDestino.addItem(c);
+                }
+            } catch (java.sql.SQLException ex) {
+                javax.swing.JOptionPane.showMessageDialog(this, "Error al cargar cuentas: " + ex.getMessage());
             }
-        } catch (java.sql.SQLException ex) {
-            javax.swing.JOptionPane.showMessageDialog(this, "Error al cargar cuentas: " + ex.getMessage());
         }
-    }
 
-    private void actualizarCamposSegunTipo() {
-        String tipo = cmbOperacion.getSelectedItem().toString();
-        boolean esDeposito = "DEPOSITO".equals(tipo);
-        boolean esRetiro = "RETIRO".equals(tipo);
-        boolean esTransferencia = "TRANSFERENCIA".equals(tipo);
+        private void actualizarCamposSegunTipo() {
+            String tipo = cmbOperacion.getSelectedItem().toString();
+            boolean esDeposito = "DEPOSITO".equals(tipo);
+            boolean esRetiro = "RETIRO".equals(tipo);
+            boolean esTransferencia = "TRANSFERENCIA".equals(tipo);
 
-        cmbCuentOrigen.setEnabled(!esDeposito);
-        cmbCuentaDestino.setEnabled(!esRetiro);
-        cksimularerror.setEnabled(esTransferencia);
-        if (!esTransferencia) {
-            cksimularerror.setSelected(false);
-        }  
-    }
+            cmbCuentOrigen.setEnabled(!esDeposito);
+            cmbCuentaDestino.setEnabled(!esRetiro);
+            cksimularerror.setEnabled(esTransferencia);
+            if (!esTransferencia) {
+                cksimularerror.setSelected(false);
+            }
+        }
 //----------------------------Parte de Dario Inicio------------------------------//
 
-    private void inicializarModuloClientes() {
-    modeloClientes = new DefaultTableModel(new Object[]{"ID","Identificación",
-        "Nombre","Teléfono","Correo"}, 0) 
-    {
-        @Override
-        public boolean isCellEditable(int row, int column) {
-            return false;
+        private void inicializarModuloClientes() {
+            modeloClientes = new DefaultTableModel(new Object[]{"ID", "Identificación",
+                "Nombre", "Teléfono", "Correo"}, 0) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+            tblClientes.setModel(modeloClientes);
+            tblClientes.getColumnModel().removeColumn(
+                    tblClientes.getColumnModel().getColumn(0));
+            cargarClientes();
         }
-    };
-    tblClientes.setModel(modeloClientes);
-    tblClientes.getColumnModel().removeColumn(
-            tblClientes.getColumnModel().getColumn(0));
-    cargarClientes();
-}
-    public void cargarClientes() {
-    try {
-        List<Clientes> clientes =
-                clienteControlador.listar(txtbuscar.getText().trim());
-        modeloClientes.setRowCount(0);
-        idClienteSeleccionado = 0;
 
-        for (Clientes c : clientes) {
-            modeloClientes.addRow(new Object[]{
-                c.getIdCliente(),
-                c.getIdentificacion(),
-                c.getNombre(),
-                c.getTelefono(),
-                c.getCorreo()
-            });
+        public void cargarClientes() {
+            try {
+                List<Clientes> clientes
+                        = clienteControlador.listar(txtbuscar.getText().trim());
+                modeloClientes.setRowCount(0);
+                idClienteSeleccionado = 0;
+
+                for (Clientes c : clientes) {
+                    modeloClientes.addRow(new Object[]{
+                        c.getIdCliente(),
+                        c.getIdentificacion(),
+                        c.getNombre(),
+                        c.getTelefono(),
+                        c.getCorreo()
+                    });
+                }
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(this,
+                        "Error al cargar clientes: "
+                        + ex.getMessage());
+            }
         }
-   }
-    catch (SQLException ex) {
-        JOptionPane.showMessageDialog(this,
-                "Error al cargar clientes: "
-                + ex.getMessage());
-    }
-}
-    private Clientes obtenerCliente() {
 
-    return new Clientes(
-        idClienteSeleccionado,
-        txtIdentificacion.getText().trim(),
-        txtNombre.getText().trim(),
-        txtTelefono.getText().trim(),
-        txtCorreo.getText().trim()
-    );
-}
-    private void limpiarClientes() {
+        private Clientes obtenerCliente() {
 
-    idClienteSeleccionado = 0;
-
-    txtIdentificacion.setText("");
-    txtNombre.setText("");
-    txtTelefono.setText("");
-    txtCorreo.setText("");
-
-    tblClientes.clearSelection();
-
-    txtIdentificacion.requestFocus();
-}
-    private void inicializarModuloCuentas() {
-
-    modeloCuentas = new DefaultTableModel(
-        new Object[]{
-            "ID",
-            "Número de cuenta",
-            "Propietario",
-            "Saldo",
-            "Fecha de apertura",
-            "Estado"
-        }, 0
-    ) {
-        @Override
-        public boolean isCellEditable(int row, int column) {
-            return false;
+            return new Clientes(
+                    idClienteSeleccionado,
+                    txtIdentificacion.getText().trim(),
+                    txtNombre.getText().trim(),
+                    txtTelefono.getText().trim(),
+                    txtCorreo.getText().trim()
+            );
         }
-    };
-             tblCuentas.setModel(modeloCuentas);
 
-    tblCuentas.getColumnModel().removeColumn(
-            tblCuentas.getColumnModel().getColumn(0));
+        private void limpiarClientes() {
 
-    cargarComboClientes();
-    cargarCuentas(null);
-}
-    private void inicializarModuloHistorial() {
+            idClienteSeleccionado = 0;
 
-    modeloHistorial = new DefaultTableModel(
-        new Object[]{
-            "ID",
-            "Fecha",
-            "Tipo",
-            "Origen",
-            "Destino",
-            "Monto",
-            "Estado",
-            "Detalle"
-        }, 0
-    ) {
-        @Override
-        public boolean isCellEditable(int row, int column) {
-            return false;
+            txtIdentificacion.setText("");
+            txtNombre.setText("");
+            txtTelefono.setText("");
+            txtCorreo.setText("");
+
+            tblClientes.clearSelection();
+
+            txtIdentificacion.requestFocus();
         }
-    };
 
-    tblHistorial.setModel(modeloHistorial);
+        private void inicializarModuloCuentas() {
 
-    cargarHistorial();
-}
+            modeloCuentas = new DefaultTableModel(
+                    new Object[]{
+                        "ID",
+                        "Número de cuenta",
+                        "Propietario",
+                        "Saldo",
+                        "Fecha de apertura",
+                        "Estado"
+                    }, 0
+            ) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+            tblCuentas.setModel(modeloCuentas);
+
+            tblCuentas.getColumnModel().removeColumn(
+                    tblCuentas.getColumnModel().getColumn(0));
+
+            cargarComboClientes();
+            cargarCuentas(null);
+        }
+
+        private void inicializarModuloHistorial() {
+
+            modeloHistorial = new DefaultTableModel(
+                    new Object[]{
+                        "ID",
+                        "Fecha",
+                        "Tipo",
+                        "Origen",
+                        "Destino",
+                        "Monto",
+                        "Estado",
+                        "Detalle"
+                    }, 0
+            ) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+
+            tblHistorial.setModel(modeloHistorial);
+
+            cargarHistorial();
+        }
+
+        public void cargarComboClientes() {
+
+            try {
+
+                List<Clientes> clientes
+                        = cuentaControlador.listarClientes();
+
+                cmbClientes.removeAllItems();
+
+                for (Clientes c : clientes) {
+                    cmbClientes.addItem(c);
+                }
+
+            } catch (SQLException ex) {
+
+                JOptionPane.showMessageDialog(this,
+                        "Error al cargar clientes: "
+                        + ex.getMessage());
+            }
+        }
+
+        public void cargarCuentas(Integer idCliente) {
+
+            try {
+
+                List<Cuenta> cuentas
+                        = cuentaControlador.listarCuentas(idCliente);
+
+                modeloCuentas.setRowCount(0);
+
+                for (Cuenta c : cuentas) {
+
+                    modeloCuentas.addRow(new Object[]{
+                        c.getIdCuenta(),
+                        c.getNumeroCuenta(),
+                        c.getNombreCliente(),
+                        moneda.format(c.getSaldo()),
+                        c.getFechaApertura(),
+                        c.getEstado()
+                    });
+                }
+
+            } catch (SQLException ex) {
+
+                JOptionPane.showMessageDialog(this,
+                        "Error al cargar cuentas: "
+                        + ex.getMessage());
+            }
+        }
+
+        public void cargarHistorial() {
+
+            try {
+
+                List<Movimiento> movimientos
+                        = historialControlador.listar(
+                                txtBuscarH.getText().trim());
+
+                modeloHistorial.setRowCount(0);
+
+                for (Movimiento m : movimientos) {
+
+                    modeloHistorial.addRow(new Object[]{
+                        m.getIdMovimiento(),
+                        m.getFecha(),
+                        m.getTipo(),
+                        m.getNumeroCuentaOrigen() == null
+                        ? "—" : m.getNumeroCuentaOrigen(),
+                        m.getNumeroCuentaDestino() == null
+                        ? "—" : m.getNumeroCuentaDestino(),
+                        moneda.format(m.getMonto()),
+                        m.getEstado(),
+                        m.getDetalle()
+                    });
+                }
+
+            } catch (SQLException ex) {
+
+                JOptionPane.showMessageDialog(this,
+                        "Error al cargar historial: "
+                        + ex.getMessage());
+            }
+        }
 //----------------------------Parte de Dario FIN------------------------------//
 
-    /**
-     * This method is called from within the constructor to initialize the form.
-     * WARNING: Do NOT modify this code. The content of this method is always
-     * regenerated by the Form Editor.
-     */
-    @SuppressWarnings("unchecked")
+        /**
+         * This method is called from within the constructor to initialize the
+         * form. WARNING: Do NOT modify this code. The content of this method is
+         * always regenerated by the Form Editor.
+         */
+        @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
@@ -564,11 +653,13 @@ public class FrmPrincipal extends javax.swing.JFrame {
         jLabel14.setText("Seleccionar Cliente");
 
         cmbClientes.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        cmbClientes.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Item 1", "Item 2", "Item 3", "Item 4" }));
+        cmbClientes.addActionListener(this::cmbClientesActionPerformed);
 
         btnCrearaCuenta.setText("+ Crear Cuenta");
+        btnCrearaCuenta.addActionListener(this::btnCrearaCuentaActionPerformed);
 
         btnCerrarCuenta.setText("Cerrar Cuenta");
+        btnCerrarCuenta.addActionListener(this::btnCerrarCuentaActionPerformed);
 
         btnMostrarTodas.setText("Mostrar Todas");
         btnMostrarTodas.addActionListener(this::btnMostrarTodasActionPerformed);
@@ -798,12 +889,19 @@ public class FrmPrincipal extends javax.swing.JFrame {
         jLabel15.setText("Historial de movimientos");
 
         txtBuscarH.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
+        txtBuscarH.addActionListener(this::txtBuscarHActionPerformed);
 
         jLabel16.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         jLabel16.setText("Filtrar por número de cuenta");
 
         btnBuscarH.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
         btnBuscarH.setText("Buscar");
+        btnBuscarH.addActionListener(this::btnBuscarHActionPerformed);
+        btnBuscarH.addKeyListener(new java.awt.event.KeyAdapter() {
+            public void keyReleased(java.awt.event.KeyEvent evt) {
+                btnBuscarHKeyReleased(evt);
+            }
+        });
 
         javax.swing.GroupLayout jPanel11Layout = new javax.swing.GroupLayout(jPanel11);
         jPanel11.setLayout(jPanel11Layout);
@@ -918,173 +1016,171 @@ public class FrmPrincipal extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnAgregarSolActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAgregarSolActionPerformed
-    String tipo = cmbOperacion.getSelectedItem().toString();
-    modelo.Cuenta origen = "DEPOSITO".equals(tipo) ? null : (modelo.Cuenta) cmbCuentOrigen.getSelectedItem();
-    modelo.Cuenta destino = "RETIRO".equals(tipo) ? null : (modelo.Cuenta) cmbCuentaDestino.getSelectedItem();
-    java.math.BigDecimal monto = validarYLeerMonto();
-    if (monto == null || !validarCuentasSegunTipo(tipo, origen, destino)) {
-        return;
-    }
-    controlador.agregarSolicitud(tipo, origen, destino, monto, modeloSolicitudes);
-    txtMonto.setText("");
+        String tipo = cmbOperacion.getSelectedItem().toString();
+        modelo.Cuenta origen = "DEPOSITO".equals(tipo) ? null : (modelo.Cuenta) cmbCuentOrigen.getSelectedItem();
+        modelo.Cuenta destino = "RETIRO".equals(tipo) ? null : (modelo.Cuenta) cmbCuentaDestino.getSelectedItem();
+        java.math.BigDecimal monto = validarYLeerMonto();
+        if (monto == null || !validarCuentasSegunTipo(tipo, origen, destino)) {
+            return;
+        }
+        controlador.agregarSolicitud(tipo, origen, destino, monto, modeloSolicitudes);
+        txtMonto.setText("");
     }//GEN-LAST:event_btnAgregarSolActionPerformed
 
     private void btnIniciarProcesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnIniciarProcesActionPerformed
-    boolean iniciado = controlador.iniciarProcesamiento(
-    modeloSolicitudes,
-    () -> setControlesOperacionesHabilitados(false),
-    () -> {
-        setControlesOperacionesHabilitados(true);
-        cargarCuentasOperaciones();
-        actualizarVistas();
-        javax.swing.JOptionPane.showMessageDialog(this, "Procesamiento automático finalizado.");
+        boolean iniciado = controlador.iniciarProcesamiento(
+                modeloSolicitudes,
+                () -> setControlesOperacionesHabilitados(false),
+                () -> {
+                    setControlesOperacionesHabilitados(true);
+                    cargarCuentasOperaciones();
+                    actualizarVistas();
+                    javax.swing.JOptionPane.showMessageDialog(this, "Procesamiento automático finalizado.");
+                }
+        );
+        if (!iniciado) {
+            javax.swing.JOptionPane.showMessageDialog(this, "No hay solicitudes pendientes en la cola.");
         }
-    );
-    if (!iniciado) {
-        javax.swing.JOptionPane.showMessageDialog(this, "No hay solicitudes pendientes en la cola.");
-    }
     }//GEN-LAST:event_btnIniciarProcesActionPerformed
 
     private void cmbOperacionActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbOperacionActionPerformed
-    actualizarCamposSegunTipo();
+        actualizarCamposSegunTipo();
     }//GEN-LAST:event_cmbOperacionActionPerformed
 
     private void btnEjecutarOpActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEjecutarOpActionPerformed
-    String tipo = cmbOperacion.getSelectedItem().toString();
-    modelo.Cuenta origen = "DEPOSITO".equals(tipo) ? null : (modelo.Cuenta) cmbCuentOrigen.getSelectedItem();
-    modelo.Cuenta destino = "RETIRO".equals(tipo) ? null : (modelo.Cuenta) cmbCuentaDestino.getSelectedItem();
-    java.math.BigDecimal monto = validarYLeerMonto();
-    if (monto == null || !validarCuentasSegunTipo(tipo, origen, destino)) {
-        return;
-    }
+        String tipo = cmbOperacion.getSelectedItem().toString();
+        modelo.Cuenta origen = "DEPOSITO".equals(tipo) ? null : (modelo.Cuenta) cmbCuentOrigen.getSelectedItem();
+        modelo.Cuenta destino = "RETIRO".equals(tipo) ? null : (modelo.Cuenta) cmbCuentaDestino.getSelectedItem();
+        java.math.BigDecimal monto = validarYLeerMonto();
+        if (monto == null || !validarCuentasSegunTipo(tipo, origen, destino)) {
+            return;
+        }
 
-    try {
-        String[] res = controlador.ejecutarIndividual(tipo, origen, destino, monto, cksimularerror.isSelected());
-        javax.swing.JOptionPane.showMessageDialog(this, res[0] + ": " + res[1]);
-        txtMonto.setText("");
-        cargarCuentasOperaciones();
-        actualizarVistas();
-    } catch (java.sql.SQLException ex) {
-        javax.swing.JOptionPane.showMessageDialog(this, "Transacción revertida (ROLLBACK): " + ex.getMessage());
-        cargarCuentasOperaciones();
-    }
+        try {
+            String[] res = controlador.ejecutarIndividual(tipo, origen, destino, monto, cksimularerror.isSelected());
+            javax.swing.JOptionPane.showMessageDialog(this, res[0] + ": " + res[1]);
+            txtMonto.setText("");
+            cargarCuentasOperaciones();
+            actualizarVistas();
+        } catch (java.sql.SQLException ex) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Transacción revertida (ROLLBACK): " + ex.getMessage());
+            cargarCuentasOperaciones();
+        }
     }//GEN-LAST:event_btnEjecutarOpActionPerformed
 
     private void btnQuitarSolActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnQuitarSolActionPerformed
-    int fila = tblSolicitudes.getSelectedRow();
-    if (!controlador.quitarSolicitudPendiente(fila, modeloSolicitudes)) {
-        javax.swing.JOptionPane.showMessageDialog(this, "Seleccione una solicitud en estado PENDIENTE para quitarla.");
-    }
+        int fila = tblSolicitudes.getSelectedRow();
+        if (!controlador.quitarSolicitudPendiente(fila, modeloSolicitudes)) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Seleccione una solicitud en estado PENDIENTE para quitarla.");
+        }
     }//GEN-LAST:event_btnQuitarSolActionPerformed
 
     private void btnRegistrarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRegistrarActionPerformed
         // TODO add your handling code here:
         try {
-    Clientes cliente = obtenerCliente();
-    cliente.setIdCliente(0);
+            Clientes cliente = obtenerCliente();
+            cliente.setIdCliente(0);
 
-    if (clienteControlador.registrar(cliente)) {
-        JOptionPane.showMessageDialog(this,
-                "Cliente registrado correctamente.");
-        limpiarClientes();
-        cargarClientes();
-        cargarComboClientes();
-    } else {
-        JOptionPane.showMessageDialog(this,
-                "No se pudo registrar el cliente.");
-    }
-} catch (SQLException | IllegalArgumentException ex) {  
-    JOptionPane.showMessageDialog(this,
-            ex.getMessage());
-}
+            if (clienteControlador.registrar(cliente)) {
+                JOptionPane.showMessageDialog(this,
+                        "Cliente registrado correctamente.");
+                limpiarClientes();
+                cargarClientes();
+                cargarComboClientes();
+            } else {
+                JOptionPane.showMessageDialog(this,
+                        "No se pudo registrar el cliente.");
+            }
+        } catch (SQLException | IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this,
+                    ex.getMessage());
+        }
     }//GEN-LAST:event_btnRegistrarActionPerformed
 
     private void tblClientesMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblClientesMouseClicked
         // TODO add your handling code here:
         int fila = tblClientes.getSelectedRow();
 
-if (fila != -1) {
+        if (fila != -1) {
 
-    fila = tblClientes.convertRowIndexToModel(fila);
+            fila = tblClientes.convertRowIndexToModel(fila);
 
-    idClienteSeleccionado =
-            (int) modeloClientes.getValueAt(fila, 0);
+            idClienteSeleccionado
+                    = (int) modeloClientes.getValueAt(fila, 0);
 
-    txtIdentificacion.setText(
-            modeloClientes.getValueAt(fila, 1).toString());
+            txtIdentificacion.setText(
+                    modeloClientes.getValueAt(fila, 1).toString());
 
-    txtNombre.setText(
-            modeloClientes.getValueAt(fila, 2).toString());
+            txtNombre.setText(
+                    modeloClientes.getValueAt(fila, 2).toString());
 
-    txtTelefono.setText(
-            modeloClientes.getValueAt(fila, 3).toString());
+            txtTelefono.setText(
+                    modeloClientes.getValueAt(fila, 3).toString());
 
-    txtCorreo.setText(
-            modeloClientes.getValueAt(fila, 4).toString());
-}
+            txtCorreo.setText(
+                    modeloClientes.getValueAt(fila, 4).toString());
+        }
     }//GEN-LAST:event_tblClientesMouseClicked
 
     private void btnModificarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnModificarActionPerformed
         // TODO add your handling code here:
         try {
-    if (idClienteSeleccionado == 0) {
-        JOptionPane.showMessageDialog(this,"Seleccione un cliente de la tabla.");
-        return;
-    }
-    Clientes cliente = obtenerCliente();
-    
-    if (clienteControlador.modificar(cliente)) {
-        JOptionPane.showMessageDialog(this,"Cliente modificado correctamente.");
+            if (idClienteSeleccionado == 0) {
+                JOptionPane.showMessageDialog(this, "Seleccione un cliente de la tabla.");
+                return;
+            }
+            Clientes cliente = obtenerCliente();
 
-        limpiarClientes();
-        cargarClientes();
-        cargarComboClientes();
-        cargarCuentasOperaciones();
+            if (clienteControlador.modificar(cliente)) {
+                JOptionPane.showMessageDialog(this, "Cliente modificado correctamente.");
 
-    } else {
-        JOptionPane.showMessageDialog(this,"No se pudo modificar el cliente.");
-    }
-}
-        catch (SQLException | IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this,ex.getMessage());
-}
+                limpiarClientes();
+                cargarClientes();
+                cargarComboClientes();
+                cargarCuentasOperaciones();
+
+            } else {
+                JOptionPane.showMessageDialog(this, "No se pudo modificar el cliente.");
+            }
+        } catch (SQLException | IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage());
+        }
     }//GEN-LAST:event_btnModificarActionPerformed
 
     private void btnEliminarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEliminarActionPerformed
         // TODO add your handling code here:
         if (idClienteSeleccionado == 0) {
-    JOptionPane.showMessageDialog(this,"Seleccione un cliente.");
-    return;
-}
-int respuesta = JOptionPane.showConfirmDialog(
-        this,
-        "¿Desea eliminar este cliente?",
-        "Confirmar eliminación",
-        JOptionPane.YES_NO_OPTION);
-
-if (respuesta == JOptionPane.YES_OPTION) {
-    try {
-        if (clienteControlador.eliminar(
-                idClienteSeleccionado)) {
-
-            JOptionPane.showMessageDialog(this,
-                    "Cliente eliminado correctamente.");
-
-            limpiarClientes();
-            cargarClientes();
-            cargarComboClientes();
-
-        } else {
-            JOptionPane.showMessageDialog(this,"No se puede eliminar el cliente"
-                    + "porque tiene cuentas asociadas "
-                    + "o ya no existe.");
+            JOptionPane.showMessageDialog(this, "Seleccione un cliente.");
+            return;
         }
+        int respuesta = JOptionPane.showConfirmDialog(
+                this,
+                "¿Desea eliminar este cliente?",
+                "Confirmar eliminación",
+                JOptionPane.YES_NO_OPTION);
 
-    }
-    catch (SQLException | IllegalArgumentException ex) {
-        JOptionPane.showMessageDialog(this,ex.getMessage());
-    }
-}
+        if (respuesta == JOptionPane.YES_OPTION) {
+            try {
+                if (clienteControlador.eliminar(
+                        idClienteSeleccionado)) {
+
+                    JOptionPane.showMessageDialog(this,
+                            "Cliente eliminado correctamente.");
+
+                    limpiarClientes();
+                    cargarClientes();
+                    cargarComboClientes();
+
+                } else {
+                    JOptionPane.showMessageDialog(this, "No se puede eliminar el cliente"
+                            + "porque tiene cuentas asociadas "
+                            + "o ya no existe.");
+                }
+
+            } catch (SQLException | IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage());
+            }
+        }
     }//GEN-LAST:event_btnEliminarActionPerformed
 
     private void btnLimpiarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLimpiarActionPerformed
@@ -1094,7 +1190,107 @@ if (respuesta == JOptionPane.YES_OPTION) {
 
     private void btnMostrarTodasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMostrarTodasActionPerformed
         // TODO add your handling code here:
+        cargarCuentas(null);
     }//GEN-LAST:event_btnMostrarTodasActionPerformed
+
+    private void btnBuscarHActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBuscarHActionPerformed
+        // TODO add your handling code here:
+        cargarHistorial();
+    }//GEN-LAST:event_btnBuscarHActionPerformed
+
+    private void btnBuscarHKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_btnBuscarHKeyReleased
+        // TODO add your handling code here:
+        cargarClientes();
+    }//GEN-LAST:event_btnBuscarHKeyReleased
+
+    private void txtBuscarHActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_txtBuscarHActionPerformed
+        // TODO add your handling code here:
+        cargarHistorial();
+    }//GEN-LAST:event_txtBuscarHActionPerformed
+
+    private void cmbClientesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbClientesActionPerformed
+        // TODO add your handling code here:
+        Clientes cliente = (Clientes) cmbClientes.getSelectedItem();
+
+        if (cliente != null && modeloCuentas != null) {
+
+            cargarCuentas(cliente.getIdCliente());
+        }
+    }//GEN-LAST:event_cmbClientesActionPerformed
+
+    private void btnCrearaCuentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCrearaCuentaActionPerformed
+        // TODO add your handling code here:
+        try {
+
+            Clientes cliente
+                    = (Clientes) cmbClientes.getSelectedItem();
+
+            int idCuenta
+                    = cuentaControlador.crearCuenta(cliente);
+
+            cargarCuentas(cliente.getIdCliente());
+
+            cargarCuentasOperaciones();
+
+            JOptionPane.showMessageDialog(this,
+                    "Cuenta creada correctamente. ID: " + idCuenta);
+
+        } catch (SQLException | IllegalArgumentException ex) {
+
+            JOptionPane.showMessageDialog(this,
+                    ex.getMessage());
+
+        }
+    }//GEN-LAST:event_btnCrearaCuentaActionPerformed
+
+    private void btnCerrarCuentaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCerrarCuentaActionPerformed
+        // TODO add your handling code here:
+        int fila = tblCuentas.getSelectedRow();
+
+if (fila == -1) {
+    JOptionPane.showMessageDialog(this,
+            "Seleccione una cuenta.");
+    return;
+}
+
+fila = tblCuentas.convertRowIndexToModel(fila);
+
+int idCuenta =
+        (int) modeloCuentas.getValueAt(fila, 0);
+
+int respuesta = JOptionPane.showConfirmDialog(
+        this,
+        "¿Desea cerrar esta cuenta?",
+        "Confirmar cierre",
+        JOptionPane.YES_NO_OPTION);
+
+if (respuesta != JOptionPane.YES_OPTION) {
+    return;
+}
+
+try {
+
+    if (cuentaControlador.cerrarCuenta(idCuenta)) {
+
+        cargarCuentas(null);
+        cargarCuentasOperaciones();
+
+        JOptionPane.showMessageDialog(this,
+                "Cuenta cerrada correctamente.");
+
+    } else {
+
+        JOptionPane.showMessageDialog(this,
+                "La cuenta debe estar activa "
+                + "y tener saldo de cero colones.");
+    }
+
+} catch (SQLException | IllegalArgumentException ex) {
+
+    JOptionPane.showMessageDialog(this,
+            ex.getMessage());
+}
+    }//GEN-LAST:event_btnCerrarCuentaActionPerformed
 
     /**
      * @param args the command line arguments
@@ -1135,7 +1331,7 @@ if (respuesta == JOptionPane.YES_OPTION) {
     private javax.swing.JButton btnQuitarSol;
     private javax.swing.JButton btnRegistrar;
     private javax.swing.JCheckBox cksimularerror;
-    private javax.swing.JComboBox<String> cmbClientes;
+    private javax.swing.JComboBox<Clientes> cmbClientes;
     private javax.swing.JComboBox<modelo.Cuenta> cmbCuentOrigen;
     private javax.swing.JComboBox<modelo.Cuenta> cmbCuentaDestino;
     private javax.swing.JComboBox<String> cmbOperacion;
